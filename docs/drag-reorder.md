@@ -15,10 +15,15 @@ These scroll views host content drags:
 
 - `ScrollView` from `@/components/ui/scroll-view`, inside and outside a sheet.
 - `PageLayout`, for a settings page or any other full page.
+- The native chat timeline, including inline plugin rows.
 
 If you put a reorderable list in another scroll view, such as a third-party keyboard-aware one, wrap it with `withContentDrag` from `@/components/ui/content-drag`. `packages/app/src/components/page-layout/index.tsx` shows the pattern. A plain `ScrollView` from `react-native` breaks the drag.
 
 Inside a sheet, the `ScrollView` also registers the drag gesture with the sheet, so the sheet's pan-to-close waits for it.
+
+## Reorderable lists in plugins
+
+Import `DraggableList` and `DraggableListHandle` from `@getpaseo/plugin/client/ui`. In an inline timeline item, set `scrollEnabled={false}` on the list so the timeline owns normal swipes. Render a `DraggableListHandle` around each row's grip, give it an `accessibilityLabel`, and use stable item keys. Apply the new order to `data` in `onDragEnd`. On touch, hold the grip briefly to start dragging. On the web, the grip supports pointer and keyboard reordering.
 
 ## Where the grip goes
 
@@ -28,7 +33,8 @@ The grip hangs in the row's leading padding, absolutely positioned over the full
 
 A list that fits on the screen does not show the bug, because the page has nothing to scroll. Test on a phone with enough rows that the page scrolls. Then check both directions:
 
-1. Hold the grip and drag a row past two others. The new order is saved.
+1. Hold the grip and drag a row past two others. The page stays stationary during the drag, and the new order is saved on release.
 2. Swipe quickly on a row body. The page scrolls and the order stays the same.
+3. Start another drag and interrupt it. Check that the row keeps its previous position and the next swipe scrolls the page.
 
 On an Android emulator, `adb shell input swipe` does not hold still long enough to arm the drag. Send `input motionevent DOWN`, wait 500 ms, then send `MOVE` events and `UP`.

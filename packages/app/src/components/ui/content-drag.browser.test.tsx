@@ -1,6 +1,7 @@
 import React, { act, Children, useCallback, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import { EndPinnedScrollView } from "@/agent-stream/native-end-pin";
 import { useContentDrag, withContentDrag } from "./content-drag";
 
 let root: Root | null = null;
@@ -66,6 +67,21 @@ function press(testID: string) {
 }
 
 describe("withContentDrag", () => {
+  it("pauses the native timeline's scroll view while a row holds a drag", () => {
+    mount(
+      <EndPinnedScrollView pinEnd testID="timeline-scroll">
+        <DragRow />
+      </EndPinnedScrollView>,
+    );
+    const timeline = document.querySelector('[data-testid="timeline-scroll"]')!;
+
+    expect(getComputedStyle(timeline).overflowY).toBe("auto");
+    press("arm");
+    expect(getComputedStyle(timeline).overflowY).toBe("hidden");
+    press("release");
+    expect(getComputedStyle(timeline).overflowY).toBe("auto");
+  });
+
   it("stops the scroll while a child drag holds the touch, and resumes after", () => {
     mount(
       <DragHostScroll>

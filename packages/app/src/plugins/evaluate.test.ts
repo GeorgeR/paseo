@@ -814,6 +814,21 @@ describe("evaluatePluginClientBundle", () => {
     expect(plugin.surfaces.map((surface) => surface.id)).toEqual(["main"]);
   });
 
+  it("exposes the host draggable list and grip to plugin bundles", () => {
+    const plugin = evaluatePluginClientBundle(
+      "reorderable-list",
+      bundle(`
+        const { DraggableList, DraggableListHandle } = require("@getpaseo/plugin/client/ui");
+        if (typeof DraggableList !== "function" || typeof DraggableListHandle !== "function") {
+          throw new Error("Missing reorderable list components");
+        }
+        plugin.addSurface("main", function Surface() { return null; });
+      `),
+    );
+
+    expect(plugin.surfaces.map((surface) => surface.id)).toEqual(["main"]);
+  });
+
   it("keeps the host reveal hook on the deprecated client/react-native entry", () => {
     const plugin = evaluatePluginClientBundle(
       "legacy-reveal",

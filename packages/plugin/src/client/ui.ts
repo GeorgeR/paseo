@@ -81,6 +81,28 @@ export declare function FlatList<Item>(
 /** Copies text to this client's clipboard. Rejects when copying is unavailable or denied. */
 export declare function copyText(text: string): Promise<void>;
 
+export interface DraggableListProps<T> {
+  data: T[];
+  keyExtractor: (item: T, index: number) => string;
+  renderItem: (info: { item: T; index: number; isActive: boolean }) => ReactElement;
+  /** Apply the new order to `data`. The second argument is the moved item's key. */
+  onDragEnd: (data: T[], movedKey: string) => void;
+  /** Set to false for lists inside a scrolling parent, such as a timeline item. */
+  scrollEnabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export interface DraggableListHandleProps {
+  accessibilityLabel: string;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export declare function DraggableList<T>(props: DraggableListProps<T>): ReactElement;
+export declare function DraggableListHandle(props: DraggableListHandleProps): ReactElement;
+
 /** Native input focus integrated with modal keyboard positioning. */
 export declare const TextInput: ForwardRefExoticComponent<
   TextInputProps & RefAttributes<NativeTextInput>

@@ -1,4 +1,5 @@
 import { forwardRef, type ReactNode } from "react";
+import { withContentDrag } from "@/components/ui/content-drag";
 import {
   Animated,
   type ScrollView,
@@ -36,8 +37,11 @@ interface EndPinnedScrollViewProps extends ScrollViewProps {
   children?: ReactNode;
 }
 
-export const EndPinnedScrollView = forwardRef<ScrollView, EndPinnedScrollViewProps>(
-  function EndPinnedScrollView({ pinEnd, children, maintainVisibleContentPosition, ...rest }, ref) {
+export const EndPinnedScrollView = withContentDrag<EndPinnedScrollViewProps, ScrollView>(
+  forwardRef<ScrollView, EndPinnedScrollViewProps>(function EndPinnedScrollView(
+    { pinEnd, children, maintainVisibleContentPosition, ...rest },
+    ref,
+  ) {
     return (
       <Animated.ScrollView
         {...rest}
@@ -57,5 +61,5 @@ export const EndPinnedScrollView = forwardRef<ScrollView, EndPinnedScrollViewPro
         {children}
       </Animated.ScrollView>
     );
-  },
+  }),
 );

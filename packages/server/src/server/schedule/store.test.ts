@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Writable } from "node:stream";
@@ -21,6 +21,8 @@ describe("ScheduleStore", () => {
   });
 
   test("creates and reloads schedules from disk", async () => {
+    const auth = { env: { LIVE_REVIEW_ORIGIN_TOKEN: "fixture-secret" } };
+    const safe = { command: "another-tool" };
     const created = await store.create({
       name: "Morning summary",
       prompt: "Summarize new commits",
@@ -30,6 +32,7 @@ describe("ScheduleStore", () => {
         config: {
           provider: "claude",
           cwd: tempDir,
+          mcpServers: { "live-review": auth, safe },
         },
       },
       status: "active",
@@ -43,6 +46,18 @@ describe("ScheduleStore", () => {
       runs: [],
     });
 
+    const path = join(tempDir, `${created.id}.json`);
+    expect(await readFile(path, "utf8")).not.toContain("fixture-secret");
+    expect(created.target).toMatchObject({ config: { mcpServers: { safe } } });
+    expect(JSON.stringify(created)).not.toContain("fixture-secret");
+
+    // Simulate a schedule saved by an older daemon.
+    const legacy = structuredClone(created);
+    if (legacy.target.type !== "new-agent") {
+      throw new Error("Expected new-agent schedule");
+    }
+    legacy.target.config.mcpServers = { renamed: auth, safe };
+    await writeFile(path, JSON.stringify(legacy));
     const reloaded = new ScheduleStore(tempDir, createTestLogger());
     const listed = await reloaded.list();
 

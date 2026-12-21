@@ -3,11 +3,34 @@ import { mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Logger } from "pino";
 import {
-  StoredScheduleSchema,
+  StoredScheduleSchema as ScheduleSchema,
   type ScheduleTarget,
   type StoredSchedule,
 } from "@getpaseo/protocol/schedule/types";
 import { writeJsonFileAtomic } from "../atomic-file.js";
+
+// Live Review binds a fresh capability when an agent starts. Never store
+// the caller's binding or return one loaded from a legacy schedule.
+function scheduleTarget(target: ScheduleTarget): ScheduleTarget {
+  if (target.type !== "new-agent" || !target.config.mcpServers) {
+    return target;
+  }
+  const servers = { ...target.config.mcpServers };
+  for (const [name, server] of Object.entries(servers)) {
+    if (server && typeof server === "object" && "env" in server) {
+      const env = server.env;
+      if (env && typeof env === "object" && "LIVE_REVIEW_ORIGIN_TOKEN" in env) {
+        delete servers[name];
+      }
+    }
+  }
+  return { ...target, config: { ...target.config, mcpServers: servers } };
+}
+
+const StoredScheduleSchema = ScheduleSchema.transform((schedule) => ({
+  ...schedule,
+  target: scheduleTarget(schedule.target),
+}));
 
 function generateScheduleId(): string {
   return randomBytes(4).toString("hex");
@@ -69,7 +92,7 @@ function nameTargetIdentityKey(name: string, target: ScheduleTarget): string {
   return JSON.stringify(
     canonicalize({
       name: normalizeScheduleName(name),
-      target: targetIdentity(target),
+      target: targetIdentity(scheduleTarget(target)),
     }),
   );
 }
